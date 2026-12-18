@@ -1,0 +1,28 @@
+---
+- name: Check kernel version on RHEL 8 and RHEL 9
+  hosts: rhel_hosts
+  become: true
+  gather_facts: true
+
+  tasks:
+    - name: Verify that the host is RHEL 8 or RHEL 9
+      ansible.builtin.assert:
+        that:
+          - ansible_facts['distribution'] == "RedHat"
+          - ansible_facts['distribution_major_version'] in ["8", "9"]
+        fail_msg: >-
+          {{ inventory_hostname }} is not running RHEL 8 or RHEL 9
+          (found {{ ansible_facts['distribution'] }}
+          {{ ansible_facts['distribution_major_version'] }}).
+
+    - name: Read the running kernel version
+      ansible.builtin.command: uname -r
+      register: kernel_version
+      changed_when: false
+
+    - name: Display the running kernel version
+      ansible.builtin.debug:
+        msg:
+          host: "{{ inventory_hostname }}"
+          operating_system: "RHEL {{ ansible_facts['distribution_major_version'] }}"
+          running_kernel: "{{ kernel_version.stdout }}"
